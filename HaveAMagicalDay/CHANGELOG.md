@@ -1,3 +1,26 @@
+## [2026.50.0](https://github.com/michaeltchuangllc/a-day-in-my-bobalife/compare/v2026.49.0...v2026.50.0) (2026-12-21)
+
+
+### Documentation
+
+* update org references ([1ecc47b](https://github.com/michaeltchuangllc/a-day-in-my-bobalife/commit/1ecc47b16afcf7c7373c286632d6f476b8ce0eda))
+
+
+### Updates & Maintenance
+
+* add in CLA job ([192a511](https://github.com/michaeltchuangllc/a-day-in-my-bobalife/commit/192a511ac8b88018c14e9ff0b6aaa42d669cde9c))
+* log greeting (2026-12-15) ([cfb5705](https://github.com/michaeltchuangllc/a-day-in-my-bobalife/commit/cfb5705c13e442a4017cf86679a3f6ba9445ad2e))
+* log greeting (2026-12-16) ([3086149](https://github.com/michaeltchuangllc/a-day-in-my-bobalife/commit/30861494162443bf8c8b92d8bc2816f009040cca))
+* log greeting (2026-12-17) ([d90dd12](https://github.com/michaeltchuangllc/a-day-in-my-bobalife/commit/d90dd126d761a6155204b38663e9fd0c1d61684e))
+* log greeting (2026-12-18) ([3270c9c](https://github.com/michaeltchuangllc/a-day-in-my-bobalife/commit/3270c9cd29b8ce9bee91ccf3a12eeb24a6317a21))
+* log greeting (2026-12-19) ([13d3e14](https://github.com/michaeltchuangllc/a-day-in-my-bobalife/commit/13d3e1434ac465b3fa9bd3dcb3bc1a941edbdad6))
+* log greeting (2026-12-20) ([4777962](https://github.com/michaeltchuangllc/a-day-in-my-bobalife/commit/47779621ab8f3e0d675e6aeb880a46f78288b144))
+* log greeting (2026-12-21) ([1c9db64](https://github.com/michaeltchuangllc/a-day-in-my-bobalife/commit/1c9db640525539188a7e87af8f2e66bbd76b3cdf))
+* update bot token name ([88c410b](https://github.com/michaeltchuangllc/a-day-in-my-bobalife/commit/88c410bf31f349d96292db051f03822430010fca))
+* update gpg key in release job ([bbad1a6](https://github.com/michaeltchuangllc/a-day-in-my-bobalife/commit/bbad1a6a7ca493e1a4f222dc3a79beb65200ceb2))
+* update gpg key name ([5899ae9](https://github.com/michaeltchuangllc/a-day-in-my-bobalife/commit/5899ae9b6cc0af099ecfb4a47c62804353197d19))
+* update release job gpg key ([1494c1c](https://github.com/michaeltchuangllc/a-day-in-my-bobalife/commit/1494c1c059104603f8842bdff8c3499c896b75c3))
+
 ## [2026.49.0](https://github.com/michaeltchuang/a-day-in-my-bobalife/compare/v2026.48.0...v2026.49.0) (2026-12-14)
 
 
