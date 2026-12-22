@@ -4,9 +4,10 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlin.system.exitProcess
 
-/** Downloads available English captions and compares the vlog number in their opening 30 seconds to the title. */
+/** Downloads English captions and compares their opening 30 seconds to the vlog number in the title. */
 class CaptionNumberVerifier(
     private val seconds: Int = 30,
+    private val captionsApi: YouTubeCaptionsApi? = null,
 ) {
     fun verify(video: VideoInfo): VlogNumberVerifier.Result {
         val expected = VlogNumberVerifier.vlogNumberFromTitle(video.title)
@@ -14,6 +15,24 @@ class CaptionNumberVerifier(
             return VlogNumberVerifier.Result(null, null, "", "No vlog number in title")
         }
 
+        val captions =
+            if (captionsApi == null) {
+                downloadWithYtDlp(video.videoId)
+            } else {
+                captionsApi.downloadEnglishCaptions(video.videoId)
+            }
+        if (captions == null) {
+            return VlogNumberVerifier.Result(null, null, "", "No English captions available")
+        }
+        val transcript = openingTranscript(captions, seconds)
+        return VlogNumberVerifier.Result(
+            expected,
+            VlogNumberVerifier.vlogNumberFromSpeech(transcript, expected),
+            transcript,
+        )
+    }
+
+    private fun downloadWithYtDlp(videoId: String): String? {
         val dir =
             kotlin.io.path
                 .createTempDirectory("vlog-captions")
@@ -44,17 +63,9 @@ class CaptionNumberVerifier(
                     check(cookies.isFile) { "YOUTUBE_COOKIES_FILE does not point to a readable cookies file" }
                     command.addAll(listOf("--cookies", cookies.absolutePath))
                 }
-            command.add("https://www.youtube.com/watch?v=${video.videoId}")
+            command.add("https://www.youtube.com/watch?v=$videoId")
             run(*command.toTypedArray())
-            val subtitle =
-                dir.listFiles()?.filter { it.extension.equals("vtt", ignoreCase = true) }?.firstOrNull()
-                    ?: return VlogNumberVerifier.Result(null, null, "", "No English captions available")
-            val transcript = openingTranscript(subtitle.readText(), seconds)
-            return VlogNumberVerifier.Result(
-                expected,
-                VlogNumberVerifier.vlogNumberFromSpeech(transcript, expected),
-                transcript,
-            )
+            return dir.listFiles()?.firstOrNull { it.extension.equals("vtt", ignoreCase = true) }?.readText()
         } finally {
             dir.deleteRecursively()
         }
@@ -71,7 +82,7 @@ class CaptionNumberVerifier(
         }
     }
 
-    private fun openingTranscript(
+    internal fun openingTranscript(
         vtt: String,
         maxSeconds: Int,
     ): String {
@@ -114,7 +125,7 @@ fun main(args: Array<String>) {
         require(args.size == 3) { "Usage: --latest <channelId|@handle> <count>" }
         val count = args[2].toIntOrNull()?.takeIf { it > 0 } ?: error("Count must be a positive integer")
         val videos = api.fetchVideos(args[1], count)
-        val verifier = CaptionNumberVerifier()
+        val verifier = createCaptionNumberVerifier()
         verifyAndPrint(
             "Video ID",
             videos.map { video -> Target(video.videoId, video.title.orEmpty()) { verifier.verify(video) } },
@@ -127,12 +138,19 @@ fun main(args: Array<String>) {
     val missing = ids - videos.map { it.videoId }.toSet()
     if (missing.isNotEmpty()) System.err.println("Video not found: ${missing.joinToString()}")
 
-    val verifier = CaptionNumberVerifier()
+    val verifier = createCaptionNumberVerifier()
     verifyAndPrint(
         "Video ID",
         videos.map { video -> Target(video.videoId, video.title.orEmpty()) { verifier.verify(video) } },
     )
 }
+
+private fun createCaptionNumberVerifier(): CaptionNumberVerifier =
+    when (System.getenv("YOUTUBE_CAPTIONS_API")) {
+        null, "false" -> CaptionNumberVerifier()
+        "true" -> CaptionNumberVerifier(captionsApi = YouTubeCaptionsApi.fromEnvironment())
+        else -> error("YOUTUBE_CAPTIONS_API must be set to 'true' or 'false'")
+    }
 
 private val CAPTION_VIDEO_URL_ID = Regex("""(?:v=|youtu\.be/|shorts/)([A-Za-z0-9_-]{11})""")
 

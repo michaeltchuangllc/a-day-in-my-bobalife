@@ -22,6 +22,7 @@ dependencies {
     implementation(libs.clikt)
     implementation(libs.algosdk)
     implementation(libs.falcon.signatures.mobile)
+    implementation(libs.gson)
     testImplementation(libs.junit)
 }
 

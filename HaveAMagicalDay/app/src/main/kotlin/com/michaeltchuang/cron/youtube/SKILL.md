@@ -24,7 +24,15 @@ Both tools live in `HaveAMagicalDay/app/src/main/kotlin/com/michaeltchuang/cron/
    - Provide it **either** way (never commit it):
      - env var: `export YOUTUBE_API_KEY=...` in `~/.zshrc`
      - or `youtube.api.key=...` in `HaveAMagicalDay/local.properties` (git-ignored). Needed when running `main` from the IDE, which does not load `~/.zshrc`.
-3. **Only for the verifier**: `brew install yt-dlp ffmpeg whisper-cpp`, then download a model:
+3. **Only for local caption downloads**: `brew install yt-dlp deno`. The GitHub workflow uses the official YouTube captions API instead.
+4. **Only for the GitHub-hosted workflow**: create OAuth credentials for the Google account that owns/manages the channel.
+   - In Google Cloud, enable YouTube Data API v3 and configure the OAuth consent screen.
+   - Create a **Web application** OAuth client and add `https://developers.google.com/oauthplayground` as an authorized redirect URI.
+   - In [OAuth Playground](https://developers.google.com/oauthplayground/), open settings, enable **Use your own OAuth credentials**, and enter that client's ID and secret.
+   - Request `https://www.googleapis.com/auth/youtube.force-ssl`, authorize as the channel owner, then exchange the code for tokens. Save the **refresh token**.
+   - Add these repository Actions secrets: `YOUTUBE_OAUTH_CLIENT_ID`, `YOUTUBE_OAUTH_CLIENT_SECRET`, and `YOUTUBE_OAUTH_REFRESH_TOKEN`. The existing `YOUTUBE_API_KEY` secret is also required.
+   - Never commit OAuth credentials or refresh tokens. OAuth Playground revokes its default refresh tokens after 24 hours; use your own client as above. Google may expire refresh tokens for OAuth apps left in Testing after 7 days, so configure the consent-screen publishing status appropriately.
+5. **Only for the audio verifier**: `brew install yt-dlp ffmpeg whisper-cpp`, then download a model:
    `curl -L -o ~/.cache/whisper/ggml-large-v3-turbo-q5_0.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin
    (optional extras tried in order after it: `ggml-small.en.bin`, `ggml-base.en.bin`)`
    (override with `WHISPER_MODEL`, a `:`-separated list of model files). Downloading YouTube audio may breach YouTube's terms unless it is your own channel.
@@ -42,8 +50,8 @@ From `HaveAMagicalDay`:
 ./gradlew -q :app:verifyFile --args="\"/path/Vlog 3-680.mp4\" /path/clip.mov=3-681"   # verify local files (expected number from name or =3-681)
 ```
 
-- A manual GitHub Actions workflow is available at `.github/workflows/verify-youtube-captions.yml`. It uses a self-hosted macOS ARM64 runner labelled `youtube-captions`, checks the latest 8 videos from `@MichaelTChuang`, and uploads `caption-analysis-report.txt` as a workflow artifact. Add the repository Actions secret `YOUTUBE_API_KEY`, register a self-hosted runner with the required labels, then run **Actions -> Verify YouTube captions -> Run workflow** on `youtube-video`.
-- The workflow is restricted to manual runs on `youtube-video`; do not add `pull_request` triggers to jobs on this self-hosted runner. It fails when any row is `ERROR`, while still uploading the report.
+- A manual GitHub Actions workflow is available at `.github/workflows/verify-youtube-captions.yml`. It runs on a GitHub-hosted Ubuntu runner, uses OAuth with the official YouTube captions API, checks the latest 8 videos from `@MichaelTChuang`, and uploads `caption-analysis-report.txt` as a workflow artifact. Configure all four Actions secrets described above, then run **Actions -> Verify YouTube captions -> Run workflow** on `youtube-video`.
+- The workflow is restricted to manual runs on `youtube-video`. It fails when any row is `ERROR`, while still uploading the report.
 - Arguments: `<channelId|@handle> [count]`; defaults are `@MichaelTChuang` and 5.
 - `-q` hides Gradle task logs. In IntelliJ, set Settings -> Build Tools -> Gradle -> *Build and run using* = IntelliJ IDEA for the same effect on the run button.
 - The `runYoutube` and `verifyVlog` tasks are registered at the bottom of `app/build.gradle.kts`.
@@ -61,7 +69,7 @@ From `HaveAMagicalDay`:
 The YouTube API has no "has audio" field, so spoken content needs audio analysis.
 
 **Caption-only verification**:
-1. `verifyCaption` looks up video titles by ID, then uses `yt-dlp` to download available English manual or auto-generated subtitle tracks.
+1. `verifyCaption` looks up video titles by ID. With `YOUTUBE_CAPTIONS_API=true`, it uses OAuth to list and download English tracks from the official YouTube captions API; without that flag, it uses `yt-dlp` to download available English manual or auto-generated subtitle tracks.
 2. It reads VTT captions from the first 30 seconds and compares the vlog number with the title using the same exact-number check.
 3. If no English captions are downloadable, the row is `SKIPPED`. This task does not download audio or invoke Whisper.
 4. Caption availability from the API is only a hint; downloadable tracks may differ. YouTube may restrict some caption tracks, and private/account-restricted tracks may need yt-dlp authentication.
