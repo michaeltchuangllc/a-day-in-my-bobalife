@@ -67,7 +67,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           token: ${{ secrets.MICHAELTCHUANG_BOT }}
-          repository: michaeltchuang/a-day-in-my-bobalife
+          repository: michaeltchuangllc/a-day-in-my-bobalife
           ref: main
           submodules: recursive
       - name: "Import GPG Key"

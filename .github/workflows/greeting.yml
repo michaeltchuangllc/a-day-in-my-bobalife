@@ -29,14 +29,14 @@ jobs:
         uses: actions/checkout@v7
         with:
           token: ${{ secrets.MICHAELTCHUANG_BOT }}
-          repository: michaeltchuang/a-day-in-my-bobalife
+          repository: michaeltchuangllc/a-day-in-my-bobalife
           ref: main
           submodules: recursive
       - name: "Import GPG Key"
         uses: crazy-max/ghaction-import-gpg@v7
         with:
-          gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
-          passphrase: ${{ secrets.GPG_PASSPHRASE }}
+          gpg_private_key: ${{ secrets.MICHAELTCHUANG_GPG_PRIVATE_KEY }}
+          passphrase: ${{ secrets.MICHAELTCHUANG_GPG_PASSPHRASE }}
           git_user_signingkey: true
           git_commit_gpgsign: true
       - name: "Install JDK 21"

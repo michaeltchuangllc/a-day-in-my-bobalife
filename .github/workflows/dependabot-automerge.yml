@@ -11,4 +11,4 @@ jobs:
     name: "Dependabot Automerge"
     uses: michaeltchuangllc/.github/.github/workflows/dependabot-automerge.yml@main
     secrets:
-      MICHAELTCHUANG_BOT: ${{ secrets.MICHAELTCHUANG_BOT }}
+      BOT_TOKEN: ${{ secrets.DEPENDABOT }}
