@@ -24,8 +24,8 @@ Both tools live in `HaveAMagicalDay/app/src/main/kotlin/com/michaeltchuang/cron/
    - Provide it **either** way (never commit it):
      - env var: `export YOUTUBE_API_KEY=...` in `~/.zshrc`
      - or `youtube.api.key=...` in `HaveAMagicalDay/local.properties` (git-ignored). Needed when running `main` from the IDE, which does not load `~/.zshrc`.
-3. **Only for local caption downloads**: `brew install yt-dlp deno`. The GitHub workflow uses the official YouTube captions API instead.
-4. **Only for the GitHub-hosted workflow**: create OAuth credentials for the Google account that owns/manages the channel.
+3. **For local caption downloads and the Mac GitHub Actions runner**: `brew install yt-dlp deno`.
+4. **Optional: official YouTube captions API mode** (not used by the GitHub workflow): create OAuth credentials for the Google account that owns/manages the channel.
    - In Google Cloud, enable YouTube Data API v3 and configure the OAuth consent screen.
    - Create a **Web application** OAuth client and add `https://developers.google.com/oauthplayground` as an authorized redirect URI.
    - In [OAuth Playground](https://developers.google.com/oauthplayground/), open settings, enable **Use your own OAuth credentials**, and enter that client's ID and secret.
@@ -50,8 +50,8 @@ From `HaveAMagicalDay`:
 ./gradlew -q :app:verifyFile --args="\"/path/Vlog 3-680.mp4\" /path/clip.mov=3-681"   # verify local files (expected number from name or =3-681)
 ```
 
-- A manual GitHub Actions workflow is available at `.github/workflows/verify-youtube-captions.yml`. It runs on a GitHub-hosted Ubuntu runner, uses OAuth with the official YouTube captions API, checks the latest 8 videos from `@MichaelTChuang`, and uploads `caption-analysis-report.txt` as a workflow artifact. Configure all four Actions secrets described above, then run **Actions -> Verify YouTube captions -> Run workflow** on `youtube-video`.
-- The workflow is restricted to manual runs on `youtube-video`. It fails when any row is `ERROR`, while still uploading the report.
+- A manual GitHub Actions workflow is available at `.github/workflows/verify-youtube-captions.yml`. It runs on the self-hosted macOS ARM64 runner labelled `youtube-captions`, checks the latest 8 videos from `@MichaelTChuang`, and uploads `caption-analysis-report.txt` as a workflow artifact. Configure the repository Actions secret `YOUTUBE_API_KEY` and keep the Mac runner online, then run **Actions -> Verify YouTube captions -> Run workflow** on `youtube-video`.
+- The workflow is restricted to manual runs on `youtube-video`; do not add `pull_request` triggers to jobs on this self-hosted runner. It fails when any row is `ERROR`, while still uploading the report.
 - Arguments: `<channelId|@handle> [count]`; defaults are `@MichaelTChuang` and 5.
 - `-q` hides Gradle task logs. In IntelliJ, set Settings -> Build Tools -> Gradle -> *Build and run using* = IntelliJ IDEA for the same effect on the run button.
 - The `runYoutube` and `verifyVlog` tasks are registered at the bottom of `app/build.gradle.kts`.

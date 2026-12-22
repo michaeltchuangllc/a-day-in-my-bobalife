@@ -10,7 +10,7 @@ jobs:
   verify-caption:
     name: Verify vlog numbers from captions
     if: github.ref == 'refs/heads/youtube-video'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, youtube-captions]
     timeout-minutes: 10
     steps:
       - name: Check out repository
@@ -22,20 +22,22 @@ jobs:
           distribution: zulu
           java-version: "21"
 
+      - name: Check local caption tools
+        run: |
+          command -v yt-dlp
+          yt-dlp --version
+          command -v deno
+          deno --version
+
       - name: Verify captions
         working-directory: HaveAMagicalDay
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-          YOUTUBE_CAPTIONS_API: "true"
-          YOUTUBE_OAUTH_CLIENT_ID: ${{ secrets.YOUTUBE_OAUTH_CLIENT_ID }}
-          YOUTUBE_OAUTH_CLIENT_SECRET: ${{ secrets.YOUTUBE_OAUTH_CLIENT_SECRET }}
-          YOUTUBE_OAUTH_REFRESH_TOKEN: ${{ secrets.YOUTUBE_OAUTH_REFRESH_TOKEN }}
           NO_COLOR: "1"
         run: |
           set -o pipefail
-          if [ -z "$YOUTUBE_API_KEY" ] || [ -z "$YOUTUBE_OAUTH_CLIENT_ID" ] || \
-             [ -z "$YOUTUBE_OAUTH_CLIENT_SECRET" ] || [ -z "$YOUTUBE_OAUTH_REFRESH_TOKEN" ]; then
-            echo "::error::Configure YOUTUBE_API_KEY and the three YOUTUBE_OAUTH_* Actions secrets."
+          if [ -z "$YOUTUBE_API_KEY" ]; then
+            echo "::error::Configure the YOUTUBE_API_KEY Actions secret for this repository."
             exit 1
           fi
           if ! ./gradlew -q :app:verifyCaption --args="--latest @MichaelTChuang 8" | tee "$GITHUB_WORKSPACE/caption-analysis-report.txt"; then
