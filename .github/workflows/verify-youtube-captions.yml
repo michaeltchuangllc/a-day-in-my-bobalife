@@ -9,7 +9,9 @@ permissions:
 jobs:
   verify-caption:
     name: Verify vlog numbers from captions
-    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/youtube-video'
+    runs-on: [self-hosted, macOS, ARM64, youtube-captions]
+    timeout-minutes: 10
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -38,20 +40,12 @@ jobs:
         working-directory: HaveAMagicalDay
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-          YOUTUBE_COOKIES_BASE64: ${{ secrets.YOUTUBE_COOKIES_BASE64 }}
           NO_COLOR: "1"
         run: |
           set -o pipefail
           if [ -z "$YOUTUBE_API_KEY" ]; then
             echo "::error::Configure the YOUTUBE_API_KEY Actions secret for this repository."
             exit 1
-          fi
-          if [ -n "$YOUTUBE_COOKIES_BASE64" ]; then
-            cookies_file="$RUNNER_TEMP/youtube-cookies.txt"
-            printf '%s' "$YOUTUBE_COOKIES_BASE64" | base64 --decode > "$cookies_file"
-            chmod 600 "$cookies_file"
-            export YOUTUBE_COOKIES_FILE="$cookies_file"
-            trap 'rm -f "$cookies_file"' EXIT
           fi
           if ! ./gradlew -q :app:verifyCaption --args="--latest @MichaelTChuang 8" | tee "$GITHUB_WORKSPACE/caption-analysis-report.txt"; then
             exit 1
