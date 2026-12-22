@@ -10,7 +10,7 @@ jobs:
   verify-caption:
     name: Verify vlog numbers from captions
     if: github.ref == 'refs/heads/youtube-video'
-    runs-on: [self-hosted, macOS, ARM64, youtube-captions]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Check out repository
@@ -22,11 +22,18 @@ jobs:
           distribution: zulu
           java-version: "21"
 
-      - name: Check local caption tools
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+
+      - name: Set up Deno for yt-dlp
+        uses: denoland/setup-deno@v2
+
+      - name: Install yt-dlp
         run: |
-          command -v yt-dlp
+          python -m pip install --upgrade "yt-dlp[default]"
           yt-dlp --version
-          command -v deno
           deno --version
 
       - name: Verify captions

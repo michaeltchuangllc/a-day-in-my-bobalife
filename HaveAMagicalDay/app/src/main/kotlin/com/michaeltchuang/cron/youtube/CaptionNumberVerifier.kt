@@ -31,6 +31,8 @@ class CaptionNumberVerifier(
                     "en,en-US,en.*",
                     "--sub-format",
                     "vtt/best",
+                    "--extractor-args",
+                    "youtube:player_client=tv_samsung,visionos",
                     "--output",
                     template,
                 )
