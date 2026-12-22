@@ -32,7 +32,7 @@ jobs:
           deno-version: v2.x
 
       - name: Install yt-dlp
-        run: python -m pip install --upgrade yt-dlp
+        run: python -m pip install --upgrade "yt-dlp[default]"
 
       - name: Verify captions
         working-directory: HaveAMagicalDay
