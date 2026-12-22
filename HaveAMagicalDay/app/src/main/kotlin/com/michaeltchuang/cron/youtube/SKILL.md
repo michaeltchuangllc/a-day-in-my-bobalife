@@ -11,6 +11,7 @@ Both tools live in `HaveAMagicalDay/app/src/main/kotlin/com/michaeltchuang/cron/
 |---|---|
 | `YouTubeVideoFetcher.kt` | Lists a channel's latest videos: title, ISO 8601 duration (plus `M:SS`), caption flag |
 | `VlogNumberVerifier.kt` | Transcribes the first ~20 s of audio and compares the spoken vlog number to the title |
+| `CaptionNumberVerifier.kt` | Checks available English captions against the vlog number in the title |
 
 ## 1. Prerequisites
 
@@ -36,9 +37,12 @@ From `HaveAMagicalDay`:
 ./gradlew -q :app:runYoutube --args="@MichaelTChuang 10"     # list videos
 ./gradlew -q :app:verifyVlog --args="@MichaelTChuang 10"     # verify numbers
 ./gradlew -q :app:verifyVideo --args="<videoId|url> [more ids]"   # verify specific videos
+./gradlew -q :app:verifyCaption --args="<videoId|url> [more ids]" # verify using captions only
+./gradlew -q :app:verifyCaption --args="--latest @MichaelTChuang 8" # verify latest 8 channel videos using captions
 ./gradlew -q :app:verifyFile --args="\"/path/Vlog 3-680.mp4\" /path/clip.mov=3-681"   # verify local files (expected number from name or =3-681)
 ```
 
+- A manual GitHub Actions workflow is available at `.github/workflows/verify-youtube-captions.yml`. Add the repository Actions secret `YOUTUBE_API_KEY`, then run **Actions -> Verify YouTube captions -> Run workflow**. It checks the latest 8 videos from `@MichaelTChuang` and uploads `caption-analysis-report.txt` as a workflow artifact.
 - Arguments: `<channelId|@handle> [count]`; defaults are `@MichaelTChuang` and 5.
 - `-q` hides Gradle task logs. In IntelliJ, set Settings -> Build Tools -> Gradle -> *Build and run using* = IntelliJ IDEA for the same effect on the run button.
 - The `runYoutube` and `verifyVlog` tasks are registered at the bottom of `app/build.gradle.kts`.
@@ -54,6 +58,12 @@ From `HaveAMagicalDay`:
    - `contentDetails.caption` (`"true"`/`"false"`)
 
 The YouTube API has no "has audio" field, so spoken content needs audio analysis.
+
+**Caption-only verification**:
+1. `verifyCaption` looks up video titles by ID, then uses `yt-dlp` to download available English manual or auto-generated subtitle tracks.
+2. It reads VTT captions from the first 30 seconds and compares the vlog number with the title using the same exact-number check.
+3. If no English captions are downloadable, the row is `SKIPPED`. This task does not download audio or invoke Whisper.
+4. Caption availability from the API is only a hint; downloadable tracks may differ. YouTube may restrict some caption tracks, and private/account-restricted tracks may need yt-dlp authentication.
 
 **Verifying**:
 1. Title number is parsed with `Vlog\s+(\d+)\s*-\s*(\d+)`; titles without it are `SKIPPED`.

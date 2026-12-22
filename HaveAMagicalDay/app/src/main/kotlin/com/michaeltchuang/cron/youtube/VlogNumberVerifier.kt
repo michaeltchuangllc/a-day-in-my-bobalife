@@ -17,6 +17,7 @@ class VlogNumberVerifier(
         val expected: String?,
         val spoken: String?,
         val transcript: String,
+        val skipReason: String? = null,
     ) {
         val matches: Boolean get() = expected != null && expected == spoken
     }
@@ -171,7 +172,7 @@ internal fun verifyAndPrint(
             val (status, reason) =
                 when {
                     res == null -> "ERROR" to r.exceptionOrNull()?.message.orEmpty()
-                    res.expected == null -> "SKIPPED" to "No vlog number to compare against"
+                    res.expected == null -> "SKIPPED" to (res.skipReason ?: "No vlog number to compare against")
                     res.matches -> "PASSED" to "Spoken number matches expected"
                     res.spoken == null -> "FAILED" to "Not heard exactly: \"${res.transcript}\""
                     else -> "FAILED" to "Expected ${res.expected}, heard: \"${res.transcript}\""

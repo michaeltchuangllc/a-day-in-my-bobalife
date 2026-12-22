@@ -68,6 +68,15 @@ tasks.register<JavaExec>("verifyVideo") {
     mainClass.set("com.michaeltchuang.cron.youtube.VerifyVideoByIdKt")
 }
 
+// ./gradlew -q :app:verifyCaption --args="VIDEO_ID"
+// ./gradlew -q :app:verifyCaption --args="--latest @MichaelTChuang 8"
+tasks.register<JavaExec>("verifyCaption") {
+    group = "application"
+    description = "Verify vlog numbers from captions: --args=\"<videoId|url> ...\" or --args=\"--latest <channel> <count>\""
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("com.michaeltchuang.cron.youtube.CaptionNumberVerifierKt")
+}
+
 // ./gradlew -q :app:verifyFile --args="\"/path/to/Vlog 3-680.mp4\""
 tasks.register<JavaExec>("verifyFile") {
     group = "application"
