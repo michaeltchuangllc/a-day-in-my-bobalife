@@ -23,18 +23,12 @@ jobs:
           java-version: "21"
           cache: gradle
 
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: "3.x"
-
-      - name: Set up Deno for yt-dlp
-        uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-
-      - name: Install yt-dlp
-        run: python -m pip install --upgrade "yt-dlp[default]"
+      - name: Check local caption tools
+        run: |
+          command -v yt-dlp
+          yt-dlp --version
+          command -v deno
+          deno --version
 
       - name: Verify captions
         working-directory: HaveAMagicalDay
