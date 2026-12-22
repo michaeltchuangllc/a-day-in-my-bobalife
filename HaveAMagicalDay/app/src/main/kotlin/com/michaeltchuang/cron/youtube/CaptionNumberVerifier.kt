@@ -20,20 +20,30 @@ class CaptionNumberVerifier(
                 .toFile()
         try {
             val template = File(dir, "captions.%(ext)s").path
-            run(
-                "yt-dlp",
-                "--quiet",
-                "--skip-download",
-                "--write-subs",
-                "--write-auto-subs",
-                "--sub-langs",
-                "en,en-US,en.*",
-                "--sub-format",
-                "vtt/best",
-                "--output",
-                template,
-                "https://www.youtube.com/watch?v=${video.videoId}",
-            )
+            val command =
+                mutableListOf(
+                    "yt-dlp",
+                    "--quiet",
+                    "--skip-download",
+                    "--write-subs",
+                    "--write-auto-subs",
+                    "--sub-langs",
+                    "en,en-US,en.*",
+                    "--sub-format",
+                    "vtt/best",
+                    "--output",
+                    template,
+                )
+            System
+                .getenv("YOUTUBE_COOKIES_FILE")
+                ?.takeIf { it.isNotBlank() }
+                ?.let { cookiesPath ->
+                    val cookies = File(cookiesPath)
+                    check(cookies.isFile) { "YOUTUBE_COOKIES_FILE does not point to a readable cookies file" }
+                    command.addAll(listOf("--cookies", cookies.absolutePath))
+                }
+            command.add("https://www.youtube.com/watch?v=${video.videoId}")
+            run(*command.toTypedArray())
             val subtitle =
                 dir.listFiles()?.filter { it.extension.equals("vtt", ignoreCase = true) }?.firstOrNull()
                     ?: return VlogNumberVerifier.Result(null, null, "", "No English captions available")

@@ -43,6 +43,7 @@ From `HaveAMagicalDay`:
 ```
 
 - A manual GitHub Actions workflow is available at `.github/workflows/verify-youtube-captions.yml`. Add the repository Actions secret `YOUTUBE_API_KEY`, then run **Actions -> Verify YouTube captions -> Run workflow**. It checks the latest 8 videos from `@MichaelTChuang` and uploads `caption-analysis-report.txt` as a workflow artifact.
+- If GitHub-hosted runners cannot retrieve captions anonymously, optionally add `YOUTUBE_COOKIES_BASE64` as a repository Actions secret containing a base64-encoded Netscape-format YouTube cookies file. The workflow decodes it to a temporary file, passes it to `yt-dlp`, and removes it when the step exits. Treat browser cookies as credentials: use a dedicated account/session, never commit the cookie file, and revoke the session when no longer needed. The workflow fails when any row is `ERROR`, while still uploading the report.
 - Arguments: `<channelId|@handle> [count]`; defaults are `@MichaelTChuang` and 5.
 - `-q` hides Gradle task logs. In IntelliJ, set Settings -> Build Tools -> Gradle -> *Build and run using* = IntelliJ IDEA for the same effect on the run button.
 - The `runYoutube` and `verifyVlog` tasks are registered at the bottom of `app/build.gradle.kts`.
