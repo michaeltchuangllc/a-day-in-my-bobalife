@@ -19,14 +19,12 @@ kotlin {
 }
 
 dependencies {
+    implementation(libs.algokit.composer)
+    implementation(libs.algokit.crypto)
+    implementation(libs.algokit.transact)
     implementation(libs.clikt)
-    implementation(libs.falcon.signatures.mobile)
     implementation(libs.jna)
     implementation(libs.json)
-
-    // AlgoKit Core Rust libraries (UniFFI/Kotlin bindings), replacing the Java algosdk for
-    // account derivation, transaction composition/signing, and msgpack encoding.
-    implementation(files("libs/algokit_composer.jar", "libs/algokit_crypto.jar", "libs/algokit_transact.jar"))
 
     testImplementation(libs.junit)
 }
@@ -36,6 +34,15 @@ tasks.withType<KotlinJvmCompile>().configureEach {
         jvmTarget.set(JvmTarget.JVM_21)
         freeCompilerArgs.add("-opt-in=kotlin.RequiresOptIn")
     }
+}
+
+tasks.test {
+    // Testnet tests send a new transaction each time, so never reuse a previous result for them.
+    val testnetTests = providers.environmentVariable("TESTNET_TESTS").orElse("false")
+    inputs.property("testnetTests", testnetTests)
+    outputs.upToDateWhen { testnetTests.get() != "true" }
+    // Show the transaction's explorer link in the terminal.
+    testLogging.showStandardStreams = testnetTests.get() == "true"
 }
 
 fun buildVersionCode(): Int {

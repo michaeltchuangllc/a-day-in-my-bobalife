@@ -4,6 +4,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import uniffi.algokit_composer_ffi.CommonTxnParams
@@ -22,6 +23,7 @@ import uniffi.algokit_crypto_ffi.falcon1024RawSign
 import uniffi.algokit_crypto_ffi.falcon1024SignatureMaxSize
 import uniffi.algokit_crypto_ffi.falcon1024Verify
 import uniffi.algokit_crypto_ffi.mnemonicFromSeed
+import uniffi.algokit_transact_ffi.AlgoKitTransactException
 import uniffi.algokit_transact_ffi.PqSignature
 import uniffi.algokit_transact_ffi.SignedTransaction
 import uniffi.algokit_transact_ffi.decodeSignedTransaction
@@ -31,6 +33,7 @@ import uniffi.algokit_transact_ffi.encodeTransaction
 import uniffi.algokit_transact_ffi.encodeTransactionRaw
 import uniffi.algokit_transact_ffi.getTransactionId
 import uniffi.algokit_transact_ffi.pqSchemeFalcon1024
+import uniffi.algokit_transact_ffi.pqSignTransaction
 import uniffi.algokit_transact_ffi.publicKeyFromAddress
 import java.security.MessageDigest
 
@@ -89,33 +92,7 @@ class Falcon1024Tests {
     fun falcon1024PaymentRoundTripsAcrossAlgoKitLibraries() {
         val account = falcon1024AccountFromEntropy(falconTestEntropy)
         val note = "Offline Falcon payment; never broadcast".toByteArray(Charsets.UTF_8)
-        val unsignedBytes =
-            compose(
-                txnParams =
-                    listOf(
-                        TxnParams(
-                            kind = TxnParamsKind.PAYMENT,
-                            payment =
-                                PaymentParams(
-                                    common = CommonTxnParams(sender = account.addressString, note = note),
-                                    receiver = account.addressString,
-                                    amount = 1234uL,
-                                ),
-                        ),
-                    ),
-                composerParams =
-                    ComposerParams(
-                        suggestedParams =
-                            SuggestedParams(
-                                fee = 3000uL,
-                                flatFee = true,
-                                firstRoundValid = 100uL,
-                                lastRoundValid = 1100uL,
-                                genesisHash = ByteArray(32) { 1 },
-                                genesisId = "offline-falcon-test-v1",
-                            ),
-                    ),
-            ).single()
+        val unsignedBytes = composeOfflinePayment(account.addressString, note)
         val transaction = decodeTransaction(unsignedBytes)
         val signingBytes = encodeTransaction(transaction)
         // Falcon signs the domain-separated payload, not bare transaction msgpack.
@@ -161,4 +138,79 @@ class Falcon1024Tests {
         val changedTransaction = decoded.transaction.copy(note = "Tampered payment".toByteArray(Charsets.UTF_8))
         assertFalse(falcon1024Verify(pqSignature.publicKey, pqSignature.signature, encodeTransaction(changedTransaction)))
     }
+
+    @Test
+    fun pqSignTransactionAttachesFalconSignature() {
+        val account = falcon1024AccountFromEntropy(falconTestEntropy)
+        val note = "Offline pqSignTransaction; never broadcast".toByteArray(Charsets.UTF_8)
+        val transaction = decodeTransaction(composeOfflinePayment(account.addressString, note))
+        val scheme = pqSchemeFalcon1024()
+        val signature = falcon1024RawSign(account.privateKey, encodeTransaction(transaction))
+
+        val signed = pqSignTransaction(account.publicKey, signature, scheme, transaction)
+        val decoded = decodeSignedTransaction(encodeSignedTransaction(signed))
+        val pqSignature = requireNotNull(decoded.pqSignature)
+
+        assertNull(decoded.signature)
+        assertNull(decoded.multisignature)
+        assertNull(decoded.logicSignature)
+        assertNull("Sender is the Falcon account itself, so no auth address", decoded.authAddress)
+        assertArrayEquals(account.publicKey, pqSignature.publicKey)
+        assertArrayEquals(scheme, pqSignature.scheme)
+        assertArrayEquals(signature, pqSignature.signature)
+        assertEquals("Helper must derive the canonical salt", account.salt, pqSignature.salt)
+        assertEquals(getTransactionId(transaction), getTransactionId(decoded.transaction))
+        assertTrue(falcon1024Verify(pqSignature.publicKey, pqSignature.signature, encodeTransaction(decoded.transaction)))
+
+        val tampered = decoded.transaction.copy(note = "Tampered".toByteArray(Charsets.UTF_8))
+        assertFalse(falcon1024Verify(pqSignature.publicKey, pqSignature.signature, encodeTransaction(tampered)))
+    }
+
+    @Test
+    fun pqSignTransactionRejectsMalformedInput() {
+        val account = falcon1024AccountFromEntropy(falconTestEntropy)
+        val transaction = decodeTransaction(composeOfflinePayment(account.addressString, ByteArray(0)))
+        val signature = falcon1024RawSign(account.privateKey, encodeTransaction(transaction))
+
+        assertThrows("Scheme must be two bytes", AlgoKitTransactException::class.java) {
+            pqSignTransaction(account.publicKey, signature, byteArrayOf(1), transaction)
+        }
+        assertThrows("Truncated public key", AlgoKitTransactException::class.java) {
+            pqSignTransaction(account.publicKey.copyOf(100), signature, pqSchemeFalcon1024(), transaction)
+        }
+        assertThrows("Empty signature", AlgoKitTransactException::class.java) {
+            pqSignTransaction(account.publicKey, ByteArray(0), pqSchemeFalcon1024(), transaction)
+        }
+    }
+
+    private fun composeOfflinePayment(
+        address: String,
+        note: ByteArray,
+    ): ByteArray =
+        compose(
+            txnParams =
+                listOf(
+                    TxnParams(
+                        kind = TxnParamsKind.PAYMENT,
+                        payment =
+                            PaymentParams(
+                                common = CommonTxnParams(sender = address, note = note),
+                                receiver = address,
+                                amount = 1234uL,
+                            ),
+                    ),
+                ),
+            composerParams =
+                ComposerParams(
+                    suggestedParams =
+                        SuggestedParams(
+                            fee = 3000uL,
+                            flatFee = true,
+                            firstRoundValid = 100uL,
+                            lastRoundValid = 1100uL,
+                            genesisHash = ByteArray(32) { 1 },
+                            genesisId = "offline-falcon-test-v1",
+                        ),
+                ),
+        ).single()
 }
