@@ -3,9 +3,11 @@ algosdk = "2.11.0"
 clikt = "5.2.1"
 falcon-sdk = "0.1.0"
 junit = "4.13.2"
+gson = "2.13.2"
 
 [libraries]
 algosdk = { module = "com.algorand:algosdk", version.ref = "algosdk" }
 clikt = { module = "com.github.ajalt.clikt:clikt", version.ref = "clikt" }
 falcon-signatures-mobile = { group = "io.github.algorandecosystem", name = "falcon-signatures-mobile-sdk", version.ref = "falcon-sdk" }
 junit = { module = "junit:junit", version.ref = "junit" }
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
