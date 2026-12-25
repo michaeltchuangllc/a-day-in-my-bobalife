@@ -1,5 +1,5 @@
 [versions]
-algosdk = "2.11.0"
+algosdk = "2.11.1"
 clikt = "5.2.1"
 falcon-sdk = "0.1.0"
 junit = "4.13.2"
