@@ -1,0 +1,57 @@
+name: Verify YouTube captions
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-caption:
+    name: Verify vlog numbers from captions
+    if: github.ref == 'refs/heads/youtube-video'
+    runs-on: [self-hosted, macOS, ARM64, youtube-captions]
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: "21"
+
+      - name: Check local caption tools
+        run: |
+          command -v yt-dlp
+          yt-dlp --version
+          command -v deno
+          deno --version
+
+      - name: Verify captions
+        working-directory: HaveAMagicalDay
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          NO_COLOR: "1"
+        run: |
+          set -o pipefail
+          if [ -z "$YOUTUBE_API_KEY" ]; then
+            echo "::error::Configure the YOUTUBE_API_KEY Actions secret for this repository."
+            exit 1
+          fi
+          if ! ./gradlew -q :app:verifyCaption --args="--latest @MichaelTChuang 8" | tee "$GITHUB_WORKSPACE/caption-analysis-report.txt"; then
+            exit 1
+          fi
+          if grep -Fq '| ERROR' "$GITHUB_WORKSPACE/caption-analysis-report.txt"; then
+            echo "::error::Caption analysis encountered one or more errors; see the report artifact."
+            exit 1
+          fi
+
+      - name: Upload caption analysis report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: youtube-caption-analysis-${{ github.run_number }}
+          path: caption-analysis-report.txt
+          if-no-files-found: error
